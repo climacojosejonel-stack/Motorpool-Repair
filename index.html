@@ -1,4 +1,4 @@
-<index.html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -38,7 +38,7 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
 .cnt.c-Waiting{border-left-color:var(--wp)} .cnt.c-Waiting .v{color:var(--wp)}
 .cnt.c-Done{border-left-color:var(--dn)} .cnt.c-Done .v{color:var(--dn)}
 .cnt.c-all .v{color:#444}
-.addgrid{display:grid;grid-template-columns:2fr 1.3fr 1fr 2fr 2.4fr auto;gap:8px;align-items:end}
+.addgrid{display:grid;grid-template-columns:1.8fr 1fr 1.2fr 1fr 2fr 2.2fr auto;gap:8px;align-items:end}
 @media(max-width:900px){.addgrid{grid-template-columns:1fr 1fr}.addgrid .full{grid-column:1/-1}}
 .secs{display:flex;flex-wrap:wrap;gap:4px}
 .chip{border:1px solid #cfc7bd;background:#fff;border-radius:14px;padding:4px 9px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
@@ -57,6 +57,8 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
 .st button.Waiting.on{background:var(--wp);color:#fff;border-color:var(--wp)}
 .st button.Done.on{background:var(--dn);color:#fff;border-color:var(--dn)}
 .st button:disabled{cursor:default}
+.tag.ext{background:#e8eaf6;color:#283593}
+.chip.ext.on{background:#283593;border-color:#283593}
 .tag{display:inline-block;background:#f3ece3;color:var(--maroon);border-radius:10px;padding:2px 7px;font-size:11px;margin:1px 2px 1px 0;white-space:nowrap}
 .days{font-weight:bold} .days.old{color:#b71c1c}
 .muted{color:var(--muted)}
@@ -97,6 +99,7 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
   <div class="card" id="addCard">
     <div class="addgrid">
       <div class="full"><label>Unit description *</label><input id="a_unit" placeholder="e.g. TM32 / R170 Hyundai Excavator" list="dlUnits"></div>
+      <div><label>Odometer / HM</label><input id="a_odo" placeholder="km or hrs"></div>
       <div><label>Destination (BU / site)</label><input id="a_dest" list="dlDest" placeholder="e.g. RMC, BBC – Calamba 3B"></div>
       <div><label>Date started</label><input id="a_start" type="date"></div>
       <div class="full"><label>Section responsible</label><div class="secs" id="a_secs"></div></div>
@@ -126,7 +129,8 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
   <h3>Edit unit</h3>
   <div class="g2">
     <div style="grid-column:1/-1"><label>Unit description *</label><input id="e_unit" list="dlUnits"></div>
-    <div style="grid-column:1/-1"><label>Destination (BU / site)</label><input id="e_dest" list="dlDest"></div>
+    <div><label>Odometer / HM</label><input id="e_odo" placeholder="km or hrs"></div>
+    <div><label>Destination (BU / site)</label><input id="e_dest" list="dlDest"></div>
     <div><label>Date started</label><input id="e_start" type="date"></div>
     <div><label>Date finished</label><input id="e_end" type="date"></div>
     <div style="grid-column:1/-1"><label>Status</label><select id="e_status"></select></div>
@@ -155,7 +159,7 @@ const COLLECTION = "jobMonitor";
 const EDIT_PIN = "EMR6767";
 const STATUSES = [["Ongoing","Ongoing"],["Waiting","Waiting for Parts"],["Done","Done Repair"]];
 const STATUS_LABEL = Object.fromEntries(STATUSES);
-const SECTIONS = ["Overhauling","Underchassis","Auto-Electrical","Machine Shop & Fabrication","Welding","Painting","Aircon","Tireman","Logistics"];
+const SECTIONS = ["Overhauling","Underchassis","Auto-Electrical","Machine Shop & Fabrication","Welding","Painting","Aircon","Tireman","Logistics","External Provider"];
 const DEST_DEFAULTS = ["RMC","SCM","BBC","AP","RMP","HR","BME","Feedmix"];
 const SIGN = [["Prepared by","Kristyle Grace Cantuba","Junior Motorpool Supervisor"],["Noted by","Jose Jonel Climaco","EMR Manager"],["Approved by","Engr. Michael Rodulfo","Division Engineer"]];
 
@@ -206,17 +210,17 @@ $("pinInp").addEventListener("keydown",e=>{ if(e.key==="Enter") $("pinOk").click
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove("show"));
 
 /* ===== section chips ===== */
-function chips(el,selected){ el.innerHTML=SECTIONS.map(s=>`<span class="chip${selected.includes(s)?" on":""}" data-sec="${esc(s)}">${esc(s)}</span>`).join(""); }
+function chips(el,selected){ el.innerHTML=SECTIONS.map(s=>`<span class="chip${s==="External Provider"?" ext":""}${selected.includes(s)?" on":""}" data-sec="${esc(s)}">${esc(s)}</span>`).join(""); }
 document.addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(c) c.classList.toggle("on"); });
 const readChips=el=>[...el.querySelectorAll(".chip.on")].map(c=>c.dataset.sec);
 
 /* ===== add ===== */
-function resetAdd(){ $("a_unit").value=""; $("a_dest").value=""; $("a_act").value=""; $("a_start").value=today(); chips($("a_secs"),[]); }
+function resetAdd(){ $("a_unit").value=""; $("a_odo").value=""; $("a_dest").value=""; $("a_act").value=""; $("a_start").value=today(); chips($("a_secs"),[]); }
 $("addBtn").onclick=async()=>{
   if(!unlocked) return;
   const unit=$("a_unit").value.trim(); if(!unit) return toast("Enter the unit description");
   const now=new Date().toISOString();
-  const j={id:uid(),unit,dest:$("a_dest").value.trim(),start:$("a_start").value||today(),end:"",status:"Ongoing",
+  const j={id:uid(),unit,odo:$("a_odo").value.trim(),dest:$("a_dest").value.trim(),start:$("a_start").value||today(),end:"",status:"Ongoing",
     sections:readChips($("a_secs")),activity:$("a_act").value.trim(),created:now,updated:now};
   if(await save(j)){ toast("Added "+unit); resetAdd(); $("a_unit").focus(); }
 };
@@ -235,7 +239,7 @@ let editing=null;
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-edit]"); if(!b) return; openEdit(b.dataset.edit); });
 function openEdit(id){
   const j=Store.jobs.find(x=>x.id===id); if(!j) return; editing={...j};
-  $("e_unit").value=j.unit; $("e_dest").value=j.dest||""; $("e_start").value=j.start||""; $("e_end").value=j.end||"";
+  $("e_unit").value=j.unit; $("e_odo").value=j.odo||""; $("e_dest").value=j.dest||""; $("e_start").value=j.start||""; $("e_end").value=j.end||"";
   $("e_status").innerHTML=STATUSES.map(([k,l])=>`<option value="${k}">${l}</option>`).join(""); $("e_status").value=j.status;
   $("e_act").value=j.activity||""; chips($("e_secs"),j.sections||[]);
   $("editModal").classList.add("show");
@@ -245,7 +249,7 @@ $("e_save").onclick=async()=>{
   const unit=$("e_unit").value.trim(); if(!unit) return toast("Enter the unit description");
   const status=$("e_status").value, end=status==="Done"?($("e_end").value||today()):"";
   if(end && $("e_start").value && end<$("e_start").value) return toast("Date finished is earlier than date started");
-  Object.assign(editing,{unit,dest:$("e_dest").value.trim(),start:$("e_start").value,end,status,sections:readChips($("e_secs")),activity:$("e_act").value.trim(),updated:new Date().toISOString()});
+  Object.assign(editing,{unit,odo:$("e_odo").value.trim(),dest:$("e_dest").value.trim(),start:$("e_start").value,end,status,sections:readChips($("e_secs")),activity:$("e_act").value.trim(),updated:new Date().toISOString()});
   if(await save(editing)){ $("editModal").classList.remove("show"); toast("Saved"); }
 };
 $("e_del").onclick=async()=>{ if(!confirm(`Delete ${editing.unit}? This cannot be undone.`)) return;
@@ -260,7 +264,7 @@ function filtered(){
     if(!inView(j)) return false;
     if(sec && !(j.sections||[]).includes(sec)) return false;
     if(m && !((j.start||"").startsWith(m) || (j.end||"").startsWith(m))) return false;
-    if(q && ![j.unit,j.dest,j.activity,(j.sections||[]).join(" ")].join(" ").toLowerCase().includes(q)) return false;
+    if(q && ![j.unit,j.odo,j.dest,j.activity,(j.sections||[]).join(" ")].join(" ").toLowerCase().includes(q)) return false;
     return true;
   }).sort((a,b)=>{
     const o={Ongoing:0,Waiting:1,Done:2}; if(o[a.status]!==o[b.status]) return o[a.status]-o[b.status];
@@ -283,13 +287,13 @@ function render(){
   $("dlDest").innerHTML=[...new Set([...DEST_DEFAULTS,...J.map(j=>j.dest).filter(Boolean)])].sort().map(u=>`<option value="${esc(u)}">`).join("");
   // table
   const rows=filtered();
-  $("tbl").innerHTML = rows.length ? `<table class="mon"><tr><th>#</th><th>Unit description</th><th>Destination</th><th>Date started</th><th>Date finished</th><th class="c">Days</th><th>Status</th><th>Section responsible</th><th>Activity</th>${unlocked?"<th></th>":""}</tr>
+  $("tbl").innerHTML = rows.length ? `<table class="mon"><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Destination</th><th>Date started</th><th>Date finished</th><th class="c">Days</th><th>Status</th><th>Section responsible</th><th>Activity</th>${unlocked?"<th></th>":""}</tr>
    ${rows.map((j,i)=>{ const d=days(j);
-     return `<tr><td class="muted">${i+1}</td><td class="unit">${esc(j.unit)}</td><td>${esc(j.dest)}</td>
+     return `<tr><td class="muted">${i+1}</td><td class="unit">${esc(j.unit)}</td><td class="nowrap">${esc(j.odo)}</td><td>${esc(j.dest)}</td>
      <td class="nowrap">${fmt(j.start)}</td><td class="nowrap">${fmt(j.end)}</td>
      <td class="c"><span class="days${j.status!=="Done"&&d>14?" old":""}">${d===null?"":d}</span></td>
      <td><div class="st">${STATUSES.map(([k,l])=>`<button class="${k}${j.status===k?" on":""}" data-id="${esc(j.id)}" data-s="${k}" ${unlocked?"":"disabled"}>${l}</button>`).join("")}</div></td>
-     <td>${(j.sections||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join("")}</td>
+     <td>${(j.sections||[]).map(s=>`<span class="tag${s==="External Provider"?" ext":""}">${esc(s)}</span>`).join("")}</td>
      <td class="act">${esc(j.activity)}</td>
      ${unlocked?`<td><button class="iconbtn" data-edit="${esc(j.id)}" title="Edit">✏️</button></td>`:""}</tr>`; }).join("")}</table>
      <div class="muted" style="margin-top:8px;font-size:12px">${rows.length} unit(s) shown. Days = days since started (until finished for Done). Red = open more than 14 days.</div>`
@@ -300,8 +304,8 @@ document.addEventListener("click",e=>{ const c=e.target.closest("[data-view]"); 
 
 /* ===== CSV ===== */
 $("csvBtn").onclick=()=>{
-  const rows=filtered(), h=["Unit description","Destination","Date started","Date finished","Days","Status","Section responsible","Activity"];
-  const csv=[h,...rows.map(j=>[j.unit,j.dest,j.start,j.end,days(j)??"",STATUS_LABEL[j.status],(j.sections||[]).join("; "),j.activity])]
+  const rows=filtered(), h=["Unit description","Odometer / HM","Destination","Date started","Date finished","Days","Status","Section responsible","Activity"];
+  const csv=[h,...rows.map(j=>[j.unit,j.odo,j.dest,j.start,j.end,days(j)??"",STATUS_LABEL[j.status],(j.sections||[]).join("; "),j.activity])]
     .map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"})); a.download="emr-job-monitoring-"+today()+".csv"; a.click();
 };
@@ -334,8 +338,8 @@ td{border:1px solid #bbb;padding:4px 5px;font-size:9.5pt;vertical-align:top} tr{
 <div class="hd"><div class="lg">BB</div><div><div class="co">BIGBEN GROUP OF COMPANIES</div><div class="dv">PEMR Motorpool Division</div><div class="ad">National Road, Dampol 1st, Pulilan, Bulacan</div></div></div>
 <h2>EMR JOB MONITORING</h2><div class="sub">${esc(sub)} · As of ${fmt(today())}</div>
 <div class="sum">Total: <b>${rows.length}</b> &nbsp;·&nbsp; Ongoing: <b>${cnt("Ongoing")}</b> &nbsp;·&nbsp; Waiting for Parts: <b>${cnt("Waiting")}</b> &nbsp;·&nbsp; Done Repair: <b>${cnt("Done")}</b></div>
-<table><tr><th>#</th><th>Unit description</th><th>Destination</th><th>Date started</th><th>Date finished</th><th>Days</th><th>Status</th><th>Section responsible</th><th>Activity</th></tr>
-${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><td>${esc(j.dest)}</td><td class="nw">${fmt(j.start)}</td><td class="nw">${fmt(j.end)}</td><td class="c">${days(j)??""}</td><td class="nw">${STATUS_LABEL[j.status]}</td><td>${esc((j.sections||[]).join(", "))}</td><td class="a">${esc(j.activity)}</td></tr>`).join("")}
+<table><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Destination</th><th>Date started</th><th>Date finished</th><th>Days</th><th>Status</th><th>Section responsible</th><th>Activity</th></tr>
+${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><td class="nw">${esc(j.odo)}</td><td>${esc(j.dest)}</td><td class="nw">${fmt(j.start)}</td><td class="nw">${fmt(j.end)}</td><td class="c">${days(j)??""}</td><td class="nw">${STATUS_LABEL[j.status]}</td><td>${esc((j.sections||[]).join(", "))}</td><td class="a">${esc(j.activity)}</td></tr>`).join("")}
 </table>
 <div class="sig">${SIGN.map(s=>`<div>${s[0]}:<div class="ln">${s[1]}</div><div class="tt">${s[2]}</div></div>`).join("")}</div>
 </div>
