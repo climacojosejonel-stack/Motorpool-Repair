@@ -1,4 +1,4 @@
-<index.html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -86,6 +86,7 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
 
   <div class="lock">
     <span id="lockState">🔒 View only</span><div class="sp"></div>
+    <button class="btn small gold hidden" id="seedBtn">⬆ Load Dec 1 open list (16)</button>
     <button class="btn small ghost" id="printBtn">🖨 Print report</button>
     <button class="btn small ghost" id="csvBtn">⬇ CSV</button>
     <button class="btn small gold" id="lockBtn">Unlock editing</button>
@@ -154,7 +155,7 @@ const COLLECTION = "jobMonitor";
 const EDIT_PIN = "EMR6767";
 const STATUSES = [["Ongoing","Ongoing"],["Waiting","Waiting for Parts"],["Done","Done Repair"]];
 const STATUS_LABEL = Object.fromEntries(STATUSES);
-const SECTIONS = ["Overhauling","Underchassis","Auto-Electrical","Machine Shop & Fabrication","Welding","Painting","Aircon","Tireman"];
+const SECTIONS = ["Overhauling","Underchassis","Auto-Electrical","Machine Shop & Fabrication","Welding","Painting","Aircon","Tireman","Logistics"];
 const DEST_DEFAULTS = ["RMC","SCM","BBC","AP","RMP","HR","BME","Feedmix"];
 const SIGN = [["Prepared by","Kristyle Grace Cantuba","Junior Motorpool Supervisor"],["Noted by","Jose Jonel Climaco","EMR Manager"],["Approved by","Engr. Michael Rodulfo","Division Engineer"]];
 
@@ -176,7 +177,7 @@ const Store={ mode:"local", db:null, jobs:[],
     this.load();
     if(FIREBASE_CONFIG.apiKey && window.firebase){
       try{ firebase.initializeApp(FIREBASE_CONFIG); this.db=firebase.firestore(); this.mode="online";
-        this.db.collection(COLLECTION).onSnapshot(s=>{ this.jobs=s.docs.map(d=>d.data()); this.cache(); $("errBanner").classList.add("hidden"); render(); }, fbErr);
+        this.db.collection(COLLECTION).onSnapshot(s=>{ this.jobs=s.docs.map(d=>d.data()); this.cache(); $("errBanner").classList.add("hidden"); render(); updateSeedBtn(); }, fbErr);
       }catch(e){ console.error(e); this.mode="local"; }
     }
   },
@@ -197,7 +198,7 @@ function applyLock(){
   $("lockState").textContent=unlocked?"🔓 Editing unlocked":"🔒 View only — unlock to add or update units";
   $("lockBtn").textContent=unlocked?"Lock":"Unlock editing";
   $("addCard").classList.toggle("hidden",!unlocked);
-  render();
+  render(); updateSeedBtn();
 }
 $("lockBtn").onclick=()=>{ if(unlocked){unlocked=false;sessionStorage.removeItem("emr_jobmon_unlock");applyLock();} else {$("pinInp").value="";$("pinModal").classList.add("show");setTimeout(()=>$("pinInp").focus(),50);} };
 $("pinOk").onclick=()=>{ if($("pinInp").value===EDIT_PIN){unlocked=true;sessionStorage.setItem("emr_jobmon_unlock","1");$("pinModal").classList.remove("show");applyLock();} else toast("Wrong PIN"); };
@@ -341,6 +342,35 @@ ${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><t
 <script>window.addEventListener("load",()=>setTimeout(()=>{try{window.print()}catch(e){}},400));<\/script></body></html>`;
   const w=window.open("","_blank"); if(!w) return toast("Pop-up blocked — allow pop-ups for this site");
   w.document.open(); w.document.write(html); w.document.close();
+};
+
+/* ===== one-time load: Dec 1, 2026 open list ===== */
+const SEED_DEC1=[
+ ["TM32","RMC","2026-10-14","Ongoing",["Overhauling"],"Suction floater & fuel hose replacement (started before Oct 14)"],
+ ["Slurry Pump","SCM – Crushing Plant","2026-11-23","Ongoing",["Underchassis","Logistics"],"Seized bearing replacement"],
+ ["TG350","BBC – Daiichi","2026-11-25","Ongoing",["Overhauling"],"Inner tube replacement"],
+ ["DTrailer #06","SCM","2026-11-26","Ongoing",["Machine Shop & Fabrication","Logistics"],"Leaf spring holders & bushings, brake lining, bearings; needs 6 hub oil seals & 8 torque rod bushings"],
+ ["R170 Hyundai Excavator","BBC","2026-10-14","Ongoing",["Overhauling"],"FOR TESTING after radiator assembly installation (started before Oct 14)"],
+ ["Sany TMC #03","Calamba 3B","","Ongoing",[],"FOR TESTING – load test calibration"],
+ ["75 KVA Generator #02","","","Ongoing",[],"PENDING – stator rewind"],
+ ["Kubota Farm Tractor #14","","2026-11-23","Ongoing",["Painting"],"PENDING – scheduled repaint"],
+ ["DT30","SCM","","Ongoing",[],"ACCIDENT – accident repair"],
+ ["DT32 (NIZ 1044)","SCM","2026-10-16","Waiting",[],"ACCIDENT – waiting for XCMG parts (pending payment release)"],
+ ["Sany Line Pump","","2026-10-14","Waiting",[],"Waiting for hydraulic parts (started before Oct 14)"],
+ ["CAT313 Excavator","BBC – Malolos","2026-11-19","Waiting",[],"Waiting for engine stop solenoid"],
+ ["R140 Excavator","BBC – Calamba 3B","2026-11-25","Waiting",[],"Waiting for dashboard"],
+ ["NAW-2955 Hino Tractor Head","Feedmix","2026-11-25","Waiting",["Auto-Electrical"],"Transmission solenoid valve body & electrical repair; waiting for thermostat socket"],
+ ["NCN-3021","Ate P.","2026-12-01","Waiting",["Aircon"],"Aircon system repair; waiting for aircon compressor (water pump replacement done)"],
+ ["R220 #01 Excavator","BBC – Daiichi","2026-12-01","Waiting",[],"Waiting for thermostat & water pump"]
+];
+function updateSeedBtn(){ $("seedBtn").classList.toggle("hidden", !unlocked || Store.jobs.some(j=>j.seed==="dec1")); }
+$("seedBtn").onclick=async()=>{
+  if(!confirm("Load the 16 open units from the Dec 1, 2026 list?")) return;
+  $("seedBtn").disabled=true; const now=new Date().toISOString(); let ok=0;
+  for(const [unit,dest,start,status,sections,activity] of SEED_DEC1){
+    if(await save({id:uid(),unit,dest,start,end:"",status,sections,activity,seed:"dec1",created:now,updated:now})) ok++; else break;
+  }
+  $("seedBtn").disabled=false; toast(ok+" units loaded"); updateSeedBtn();
 };
 
 /* ===== boot ===== */
