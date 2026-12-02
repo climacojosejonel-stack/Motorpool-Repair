@@ -1,4 +1,4 @@
-<index.html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -17,7 +17,7 @@ header h1{margin:0;font-size:18px} header .sub{font-size:12px;opacity:.85}
 .sp{flex:1}
 .pill{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:bold}
 .p-on{background:#e8f5e9;color:var(--dn)} .p-off{background:#fff3e0;color:var(--wp)}
-main{padding:16px;max-width:1400px;margin:0 auto}
+main{padding:16px;max-width:1900px;margin:0 auto}
 .btn{background:var(--maroon);color:#fff;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:13px;font-family:inherit}
 .btn:hover{background:var(--maroon-l)} .btn.gold{background:var(--gold);color:#3a2a00} .btn.ghost{background:#fff;color:var(--maroon);border:1px solid var(--maroon)}
 .btn.small{padding:5px 9px;font-size:12px} .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -38,22 +38,25 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
 .cnt.c-Waiting{border-left-color:var(--wp)} .cnt.c-Waiting .v{color:var(--wp)}
 .cnt.c-Done{border-left-color:var(--dn)} .cnt.c-Done .v{color:var(--dn)}
 .cnt.c-all .v{color:#444}
+.cnt.c-Scheduled{border-left-color:#6a1b9a} .cnt.c-Scheduled .v{color:#6a1b9a}
 .addgrid{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr 1fr 110px;gap:8px 10px;align-items:end}
-.addgrid .secwrap{grid-column:1/4}.addgrid .actwrap{grid-column:4/6}
+.addgrid .secwrap{grid-column:1/4}.addgrid .actwrap{grid-column:4/5}.addgrid .aswrap{grid-column:5/6}
 @media(max-width:900px){.addgrid{grid-template-columns:1fr 1fr}.addgrid .full,.addgrid .secwrap,.addgrid .actwrap{grid-column:1/-1!important;grid-row:auto!important}}
 .secs{display:flex;flex-wrap:wrap;gap:4px}
 .chip{border:1px solid #cfc7bd;background:#fff;border-radius:14px;padding:4px 9px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
 .tablewrap{overflow-x:auto}
 table.mon{width:100%;border-collapse:collapse;font-size:13px}
-table.mon th{background:var(--maroon);color:#fff;text-align:left;padding:8px;white-space:nowrap;position:sticky;top:0}
-table.mon td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.mon th{background:var(--maroon);color:#fff;text-align:left;padding:8px 6px;position:sticky;top:0;vertical-align:bottom}
+table.mon td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 table.mon tr:hover td{background:#fbf8f2}
-table.mon td.unit{font-weight:bold;min-width:150px}
-table.mon td.act{min-width:220px;white-space:pre-wrap}
+table.mon td.unit{font-weight:bold;min-width:130px}
+table.mon td.act{min-width:200px;white-space:pre-wrap}
 .nowrap{white-space:nowrap} .c{text-align:center}
-.st{display:flex;gap:3px}
+.st{display:grid;grid-template-columns:auto auto;gap:3px;width:max-content}
 .st button{border:1px solid #d5cec4;background:#fff;color:#777;border-radius:5px;padding:5px 7px;font-size:11px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.st button.Scheduled.on{background:#6a1b9a;color:#fff;border-color:#6a1b9a}
+.sched-late{color:#b71c1c;font-weight:bold}
 .st button.Ongoing.on{background:var(--on);color:#fff;border-color:var(--on)}
 .st button.Waiting.on{background:var(--wp);color:#fff;border-color:var(--wp)}
 .st button.Done.on{background:var(--dn);color:#fff;border-color:var(--dn)}
@@ -103,9 +106,10 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
       <div><label>Odometer / HM</label><input id="a_odo" placeholder="km or hrs"></div>
       <div><label>Business unit</label><input id="a_bu" list="dlBU" placeholder="RMC, SCM, BBC…"></div>
       <div><label>Location</label><input id="a_loc" list="dlLoc" placeholder="e.g. Motorpool, Calamba 3B"></div>
-      <div><label>Date started</label><input id="a_start" type="date"></div>
+      <div><label id="a_start_l">Date started</label><input id="a_start" type="date"></div>
       <div class="full secwrap"><label>Section responsible</label><div class="secs" id="a_secs"></div></div>
       <div class="full actwrap"><label>Activity</label><textarea id="a_act" rows="1" placeholder="Work done / to be done on the unit"></textarea></div>
+      <div class="full aswrap"><label>Add as</label><select id="a_as"><option value="Ongoing">Ongoing (unit is in)</option><option value="Scheduled">Scheduled (site request)</option></select></div>
       <div class="full" style="grid-column:6/7;grid-row:1/3;align-self:stretch;display:flex"><button class="btn gold" id="addBtn" style="width:100%">+ Add</button></div>
     </div>
   </div>
@@ -135,6 +139,7 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
     <div><label>Odometer / HM</label><input id="e_odo" placeholder="km or hrs"></div>
     <div><label>Business unit</label><input id="e_bu" list="dlBU"></div>
     <div style="grid-column:1/-1"><label>Location</label><input id="e_loc" list="dlLoc"></div>
+    <div style="grid-column:1/-1"><label>Date scheduled</label><input id="e_sched" type="date"></div>
     <div><label>Date started</label><input id="e_start" type="date"></div>
     <div><label>Date finished</label><input id="e_end" type="date"></div>
     <div style="grid-column:1/-1"><label>Status</label><select id="e_status"></select></div>
@@ -161,7 +166,7 @@ const FIREBASE_CONFIG = {
 };
 const COLLECTION = "jobMonitor";
 const EDIT_PIN = "EMR6767";
-const STATUSES = [["Ongoing","Ongoing"],["Waiting","Waiting for Parts"],["Done","Done Repair"]];
+const STATUSES = [["Scheduled","Scheduled"],["Ongoing","Ongoing"],["Waiting","Waiting for Parts"],["Done","Done Repair"]];
 const STATUS_LABEL = Object.fromEntries(STATUSES);
 const SECTIONS = ["Overhauling","Underchassis","Auto-Electrical","Machine Shop & Fabrication","Welding","Painting","Aircon","Tireman","Logistics","External Provider"];
 const BU_DEFAULTS = ["RMC","SCM","BBC","BBB","AP","RMP","HR","GWS","GBS","CPS","BME","PGE","PME","Feedmix"];
@@ -182,7 +187,7 @@ const fmt=s=>{ if(!s) return ""; const d=new Date(s+"T00:00:00"); return d.toLoc
 const dayDiff=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000);
 const uid=()=>"j_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200);}
-function days(j){ if(!j.start) return null; return dayDiff(j.start, j.status==="Done" && j.end ? j.end : today()); }
+function days(j){ if(j.status==="Scheduled"||!j.start) return null; return dayDiff(j.start, j.status==="Done" && j.end ? j.end : today()); }
 
 /* ===== data ===== */
 const Store={ mode:"local", db:null, jobs:[],
@@ -226,12 +231,14 @@ document.addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(c) 
 const readChips=el=>[...el.querySelectorAll(".chip.on")].map(c=>c.dataset.sec);
 
 /* ===== add ===== */
-function resetAdd(){ $("a_unit").value=""; $("a_odo").value=""; $("a_bu").value=""; $("a_loc").value=""; $("a_act").value=""; $("a_start").value=today(); chips($("a_secs"),[]); }
+function resetAdd(){ $("a_unit").value=""; $("a_odo").value=""; $("a_bu").value=""; $("a_loc").value=""; $("a_act").value=""; $("a_start").value=today(); $("a_as").value="Ongoing"; asLabel(); chips($("a_secs"),[]); }
+function asLabel(){ $("a_start_l").textContent = $("a_as").value==="Scheduled" ? "Date scheduled" : "Date started"; }
+$("a_as").onchange=asLabel;
 $("addBtn").onclick=async()=>{
   if(!unlocked) return;
   const unit=$("a_unit").value.trim(); if(!unit) return toast("Enter the unit description");
   const now=new Date().toISOString();
-  const j={id:uid(),unit,odo:$("a_odo").value.trim(),bu:$("a_bu").value.trim(),loc:$("a_loc").value.trim(),start:$("a_start").value||today(),end:"",status:"Ongoing",
+  const j={id:uid(),unit,odo:$("a_odo").value.trim(),bu:$("a_bu").value.trim(),loc:$("a_loc").value.trim(),...($("a_as").value==="Scheduled" ? {sched:$("a_start").value||today(),start:""} : {start:$("a_start").value||today()}),end:"",status:$("a_as").value,
     sections:readChips($("a_secs")),activity:$("a_act").value.trim(),created:now,updated:now};
   if(await save(j)){ toast("Added "+unit); resetAdd(); $("a_unit").focus(); }
 };
@@ -242,6 +249,7 @@ document.addEventListener("click",async e=>{
   const j=Store.jobs.find(x=>x.id===b.dataset.id); if(!j||j.status===b.dataset.s) return;
   const n={...j,status:b.dataset.s,updated:new Date().toISOString()};
   if(n.status==="Done"){ n.end=today(); } else { n.end=""; }
+  if(n.status!=="Scheduled" && !n.start) n.start=today();
   if(await save(n)) toast(`${j.unit}: ${STATUS_LABEL[n.status]}${n.status==="Done"?" · finished "+fmt(n.end):""}`);
 });
 
@@ -250,17 +258,17 @@ let editing=null;
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-edit]"); if(!b) return; openEdit(b.dataset.edit); });
 function openEdit(id){
   const j=Store.jobs.find(x=>x.id===id); if(!j) return; editing={...j};
-  $("e_unit").value=j.unit; $("e_odo").value=j.odo||""; $("e_bu").value=bu(j); $("e_loc").value=loc(j); $("e_start").value=j.start||""; $("e_end").value=j.end||"";
+  $("e_unit").value=j.unit; $("e_odo").value=j.odo||""; $("e_bu").value=bu(j); $("e_loc").value=loc(j); $("e_sched").value=j.sched||""; $("e_start").value=j.start||""; $("e_end").value=j.end||"";
   $("e_status").innerHTML=STATUSES.map(([k,l])=>`<option value="${k}">${l}</option>`).join(""); $("e_status").value=j.status;
   $("e_act").value=j.activity||""; chips($("e_secs"),j.sections||[]);
   $("editModal").classList.add("show");
 }
-$("e_status").onchange=()=>{ if($("e_status").value==="Done" && !$("e_end").value) $("e_end").value=today(); if($("e_status").value!=="Done") $("e_end").value=""; };
+$("e_status").onchange=()=>{ if($("e_status").value==="Done" && !$("e_end").value) $("e_end").value=today(); if($("e_status").value!=="Done") $("e_end").value=""; if($("e_status").value!=="Scheduled" && !$("e_start").value) $("e_start").value=today(); };
 $("e_save").onclick=async()=>{
   const unit=$("e_unit").value.trim(); if(!unit) return toast("Enter the unit description");
   const status=$("e_status").value, end=status==="Done"?($("e_end").value||today()):"";
   if(end && $("e_start").value && end<$("e_start").value) return toast("Date finished is earlier than date started");
-  Object.assign(editing,{unit,odo:$("e_odo").value.trim(),bu:$("e_bu").value.trim(),loc:$("e_loc").value.trim(),dest:null,start:$("e_start").value,end,status,sections:readChips($("e_secs")),activity:$("e_act").value.trim(),updated:new Date().toISOString()});
+  Object.assign(editing,{unit,odo:$("e_odo").value.trim(),bu:$("e_bu").value.trim(),loc:$("e_loc").value.trim(),dest:null,sched:$("e_sched").value,start:$("e_start").value,end,status,sections:readChips($("e_secs")),activity:$("e_act").value.trim(),updated:new Date().toISOString()});
   if(await save(editing)){ $("editModal").classList.remove("show"); toast("Saved"); }
 };
 $("e_del").onclick=async()=>{ if(!confirm(`Delete ${editing.unit}? This cannot be undone.`)) return;
@@ -268,32 +276,37 @@ $("e_del").onclick=async()=>{ if(!confirm(`Delete ${editing.unit}? This cannot b
 
 /* ===== view ===== */
 let view="open";
-const inView=j=> view==="all" ? true : view==="open" ? j.status!=="Done" : j.status===view;
+const inView=j=> view==="all" ? true : view==="open" ? (j.status==="Ongoing"||j.status==="Waiting") : j.status===view;
 function filtered(){
   const q=$("fSearch").value.toLowerCase().trim(), fb=$("fBU").value, sec=$("fSec").value, m=$("fMonth").value;
   return Store.jobs.filter(j=>{
     if(!inView(j)) return false;
     if(fb && bu(j)!==fb) return false;
     if(sec && !(j.sections||[]).includes(sec)) return false;
-    if(m && !((j.start||"").startsWith(m) || (j.end||"").startsWith(m))) return false;
+    if(m && !((j.start||"").startsWith(m) || (j.end||"").startsWith(m) || (j.sched||"").startsWith(m))) return false;
     if(q && ![j.unit,j.odo,bu(j),loc(j),j.activity,(j.sections||[]).join(" ")].join(" ").toLowerCase().includes(q)) return false;
     return true;
   }).sort((a,b)=>{
-    const o={Ongoing:0,Waiting:1,Done:2}; if(o[a.status]!==o[b.status]) return o[a.status]-o[b.status];
+    const o={Ongoing:0,Waiting:1,Scheduled:2,Done:3}; if(o[a.status]!==o[b.status]) return o[a.status]-o[b.status];
     if(a.status==="Done") return (b.end||"").localeCompare(a.end||"");
+    if(a.status==="Scheduled") return (a.sched||"9").localeCompare(b.sched||"9");
     return (a.start||"").localeCompare(b.start||"");
   });
 }
+function schedCell(j){ if(!j.sched) return ""; let t=fmt(j.sched);
+  if(j.status==="Scheduled"){ const d=dayDiff(today(),j.sched);
+    t+= d<0 ? `<br><span class="sched-late">${-d} day(s) overdue</span>` : d===0 ? `<br><span class="muted">today</span>` : `<br><span class="muted">in ${d} day(s)</span>`; }
+  return t; }
 function render(){
   const J=Store.jobs, n=f=>J.filter(f).length, mo=today().slice(0,7);
-  const cards=[["open","Open units",n(j=>j.status!=="Done"),"c-open"],["Ongoing","Ongoing",n(j=>j.status==="Ongoing"),"c-Ongoing"],
+  const cards=[["open","Open units",n(j=>j.status==="Ongoing"||j.status==="Waiting"),"c-open"],["Scheduled","Scheduled",n(j=>j.status==="Scheduled"),"c-Scheduled"],["Ongoing","Ongoing",n(j=>j.status==="Ongoing"),"c-Ongoing"],
     ["Waiting","Waiting for Parts",n(j=>j.status==="Waiting"),"c-Waiting"],["Done","Done Repair",n(j=>j.status==="Done"),"c-Done"],["all","All entries",J.length,"c-all"]];
   const doneMo=J.filter(j=>j.status==="Done"&&(j.end||"").startsWith(mo)), avg=doneMo.length?(doneMo.reduce((a,j)=>a+Math.max(0,days(j)||0),0)/doneMo.length):null;
   $("counts").innerHTML=cards.map(c=>`<div class="cnt ${c[3]}${view===c[0]?" active":""}" data-view="${c[0]}"><div class="l">${c[1]}</div><div class="v">${c[2]}</div></div>`).join("")
     +`<div class="cnt" style="cursor:default"><div class="l">Done this month · avg days</div><div class="v" style="color:var(--dn)">${doneMo.length}<span style="font-size:13px;color:#666"> · ${avg===null?"—":avg.toFixed(1)+" d"}</span></div></div>`;
   // filters
   const secSel=$("fSec").value; $("fSec").innerHTML=`<option value="">All sections</option>`+SECTIONS.map(s=>`<option>${esc(s)}</option>`).join(""); $("fSec").value=secSel;
-  const months=[...new Set(J.flatMap(j=>[(j.start||"").slice(0,7),(j.end||"").slice(0,7)]).filter(Boolean))].sort().reverse();
+  const months=[...new Set(J.flatMap(j=>[(j.start||"").slice(0,7),(j.end||"").slice(0,7),(j.sched||"").slice(0,7)]).filter(Boolean))].sort().reverse();
   const mSel=$("fMonth").value; $("fMonth").innerHTML=`<option value="">All months</option>`+months.map(m=>`<option value="${m}">${new Date(m+"-01T00:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"})}</option>`).join(""); $("fMonth").value=mSel;
   $("dlUnits").innerHTML=[...new Set(J.map(j=>j.unit))].sort().map(u=>`<option value="${esc(u)}">`).join("");
   const BUs=[...new Set([...BU_DEFAULTS,...J.map(bu).filter(Boolean)])];
@@ -303,10 +316,10 @@ function render(){
   $("fBU").innerHTML=`<option value="">All business units</option>`+usedBU.map(b=>`<option>${esc(b)}</option>`).join(""); $("fBU").value=fbSel;
   // table
   const rows=filtered();
-  $("tbl").innerHTML = rows.length ? `<table class="mon"><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Business unit</th><th>Location</th><th>Date started</th><th>Date finished</th><th class="c">Days</th><th>Status</th><th>Section responsible</th><th>Activity</th>${unlocked?"<th></th>":""}</tr>
+  $("tbl").innerHTML = rows.length ? `<table class="mon"><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Business unit</th><th>Location</th><th>Date scheduled</th><th>Date started</th><th>Date finished</th><th class="c">Days</th><th>Status</th><th>Section responsible</th><th>Activity</th>${unlocked?"<th></th>":""}</tr>
    ${rows.map((j,i)=>{ const d=days(j);
      return `<tr><td class="muted">${i+1}</td><td class="unit">${esc(j.unit)}</td><td class="nowrap">${esc(j.odo)}</td><td class="nowrap"><b>${esc(bu(j))}</b></td><td>${esc(loc(j))}</td>
-     <td class="nowrap">${fmt(j.start)}</td><td class="nowrap">${fmt(j.end)}</td>
+     <td class="nowrap">${schedCell(j)}</td><td class="nowrap">${fmt(j.start)}</td><td class="nowrap">${fmt(j.end)}</td>
      <td class="c"><span class="days${j.status!=="Done"&&d>14?" old":""}">${d===null?"":d}</span></td>
      <td><div class="st">${STATUSES.map(([k,l])=>`<button class="${k}${j.status===k?" on":""}" data-id="${esc(j.id)}" data-s="${k}" ${unlocked?"":"disabled"}>${l}</button>`).join("")}</div></td>
      <td>${(j.sections||[]).map(s=>`<span class="tag${s==="External Provider"?" ext":""}">${esc(s)}</span>`).join("")}</td>
@@ -320,15 +333,15 @@ document.addEventListener("click",e=>{ const c=e.target.closest("[data-view]"); 
 
 /* ===== CSV ===== */
 $("csvBtn").onclick=()=>{
-  const rows=filtered(), h=["Unit description","Odometer / HM","Business unit","Location","Date started","Date finished","Days","Status","Section responsible","Activity"];
-  const csv=[h,...rows.map(j=>[j.unit,j.odo,bu(j),loc(j),j.start,j.end,days(j)??"",STATUS_LABEL[j.status],(j.sections||[]).join("; "),j.activity])]
+  const rows=filtered(), h=["Unit description","Odometer / HM","Business unit","Location","Date scheduled","Date started","Date finished","Days","Status","Section responsible","Activity"];
+  const csv=[h,...rows.map(j=>[j.unit,j.odo,bu(j),loc(j),j.sched||"",j.start,j.end,days(j)??"",STATUS_LABEL[j.status],(j.sections||[]).join("; "),j.activity])]
     .map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"})); a.download="emr-job-monitoring-"+today()+".csv"; a.click();
 };
 
 /* ===== Print (opens its own tab) ===== */
 $("printBtn").onclick=()=>{
-  const rows=filtered(); const titleView={open:"Open Units (Ongoing & Waiting for Parts)",Ongoing:"Ongoing",Waiting:"Waiting for Parts",Done:"Done Repair",all:"All Entries"}[view];
+  const rows=filtered(); const titleView={open:"Open Units (Ongoing & Waiting for Parts)",Scheduled:"Scheduled (Project Site Requests)",Ongoing:"Ongoing",Waiting:"Waiting for Parts",Done:"Done Repair",all:"All Entries"}[view];
   const m=$("fMonth").value, sec=$("fSec").value;
   const fbu=$("fBU").value; const sub=[titleView, fbu?"BU: "+fbu:"", sec?"Section: "+sec:"", m?new Date(m+"-01T00:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"}):""].filter(Boolean).join(" · ");
   const cnt=k=>rows.filter(j=>j.status===k).length;
@@ -353,9 +366,9 @@ td{border:1px solid #bbb;padding:4px 5px;font-size:9.5pt;vertical-align:top} tr{
 <div class="sheet">
 <div class="hd"><div class="lg">BB</div><div><div class="co">BIGBEN GROUP OF COMPANIES</div><div class="dv">PEMR Motorpool Division</div><div class="ad">National Road, Dampol 1st, Pulilan, Bulacan</div></div></div>
 <h2>EMR JOB MONITORING</h2><div class="sub">${esc(sub)} · As of ${fmt(today())}</div>
-<div class="sum">Total: <b>${rows.length}</b> &nbsp;·&nbsp; Ongoing: <b>${cnt("Ongoing")}</b> &nbsp;·&nbsp; Waiting for Parts: <b>${cnt("Waiting")}</b> &nbsp;·&nbsp; Done Repair: <b>${cnt("Done")}</b></div>
-<table><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Business unit</th><th>Location</th><th>Date started</th><th>Date finished</th><th>Days</th><th>Status</th><th>Section responsible</th><th>Activity</th></tr>
-${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><td class="nw">${esc(j.odo)}</td><td class="nw">${esc(bu(j))}</td><td>${esc(loc(j))}</td><td class="nw">${fmt(j.start)}</td><td class="nw">${fmt(j.end)}</td><td class="c">${days(j)??""}</td><td class="nw">${STATUS_LABEL[j.status]}</td><td>${esc((j.sections||[]).join(", "))}</td><td class="a">${esc(j.activity)}</td></tr>`).join("")}
+<div class="sum">Total: <b>${rows.length}</b> &nbsp;·&nbsp; Scheduled: <b>${cnt("Scheduled")}</b> &nbsp;·&nbsp; Ongoing: <b>${cnt("Ongoing")}</b> &nbsp;·&nbsp; Waiting for Parts: <b>${cnt("Waiting")}</b> &nbsp;·&nbsp; Done Repair: <b>${cnt("Done")}</b></div>
+<table><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Business unit</th><th>Location</th><th>Date scheduled</th><th>Date started</th><th>Date finished</th><th>Days</th><th>Status</th><th>Section responsible</th><th>Activity</th></tr>
+${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><td class="nw">${esc(j.odo)}</td><td class="nw">${esc(bu(j))}</td><td>${esc(loc(j))}</td><td class="nw">${fmt(j.sched)}</td><td class="nw">${fmt(j.start)}</td><td class="nw">${fmt(j.end)}</td><td class="c">${days(j)??""}</td><td class="nw">${STATUS_LABEL[j.status]}</td><td>${esc((j.sections||[]).join(", "))}</td><td class="a">${esc(j.activity)}</td></tr>`).join("")}
 </table>
 <div class="sig">${SIGN.map(s=>`<div>${s[0]}:<div class="ln">${s[1]}</div><div class="tt">${s[2]}</div></div>`).join("")}</div>
 </div>
