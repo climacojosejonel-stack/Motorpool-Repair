@@ -1,4 +1,4 @@
-<index.html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -38,8 +38,9 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
 .cnt.c-Waiting{border-left-color:var(--wp)} .cnt.c-Waiting .v{color:var(--wp)}
 .cnt.c-Done{border-left-color:var(--dn)} .cnt.c-Done .v{color:var(--dn)}
 .cnt.c-all .v{color:#444}
-.addgrid{display:grid;grid-template-columns:1.8fr 1fr 1.2fr 1fr 2fr 2.2fr auto;gap:8px;align-items:end}
-@media(max-width:900px){.addgrid{grid-template-columns:1fr 1fr}.addgrid .full{grid-column:1/-1}}
+.addgrid{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr 1fr 110px;gap:8px 10px;align-items:end}
+.addgrid .secwrap{grid-column:1/4}.addgrid .actwrap{grid-column:4/6}
+@media(max-width:900px){.addgrid{grid-template-columns:1fr 1fr}.addgrid .full,.addgrid .secwrap,.addgrid .actwrap{grid-column:1/-1!important;grid-row:auto!important}}
 .secs{display:flex;flex-wrap:wrap;gap:4px}
 .chip{border:1px solid #cfc7bd;background:#fff;border-radius:14px;padding:4px 9px;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
@@ -100,17 +101,19 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
     <div class="addgrid">
       <div class="full"><label>Unit description *</label><input id="a_unit" placeholder="e.g. TM32 / R170 Hyundai Excavator" list="dlUnits"></div>
       <div><label>Odometer / HM</label><input id="a_odo" placeholder="km or hrs"></div>
-      <div><label>Destination (BU / site)</label><input id="a_dest" list="dlDest" placeholder="e.g. RMC, BBC – Calamba 3B"></div>
+      <div><label>Business unit</label><input id="a_bu" list="dlBU" placeholder="RMC, SCM, BBC…"></div>
+      <div><label>Location</label><input id="a_loc" list="dlLoc" placeholder="e.g. Motorpool, Calamba 3B"></div>
       <div><label>Date started</label><input id="a_start" type="date"></div>
-      <div class="full"><label>Section responsible</label><div class="secs" id="a_secs"></div></div>
-      <div class="full"><label>Activity</label><textarea id="a_act" rows="1" placeholder="Work done / to be done on the unit"></textarea></div>
-      <div class="full"><button class="btn gold" id="addBtn" style="width:100%">+ Add</button></div>
+      <div class="full secwrap"><label>Section responsible</label><div class="secs" id="a_secs"></div></div>
+      <div class="full actwrap"><label>Activity</label><textarea id="a_act" rows="1" placeholder="Work done / to be done on the unit"></textarea></div>
+      <div class="full" style="grid-column:6/7;grid-row:1/3;align-self:stretch;display:flex"><button class="btn gold" id="addBtn" style="width:100%">+ Add</button></div>
     </div>
   </div>
 
   <div class="card">
     <div class="row" style="margin-bottom:10px">
-      <input id="fSearch" placeholder="Search unit, destination, activity…" style="flex:3;min-width:180px">
+      <input id="fSearch" placeholder="Search unit, location, activity…" style="flex:3;min-width:180px">
+      <select id="fBU" style="flex:1;min-width:130px"><option value="">All business units</option></select>
       <select id="fSec" style="flex:1;min-width:150px"><option value="">All sections</option></select>
       <select id="fMonth" style="flex:1;min-width:140px" title="Filter by month started or finished"><option value="">All months</option></select>
     </div>
@@ -118,7 +121,7 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
   </div>
 </main>
 
-<datalist id="dlUnits"></datalist><datalist id="dlDest"></datalist>
+<datalist id="dlUnits"></datalist><datalist id="dlBU"></datalist><datalist id="dlLoc"></datalist>
 
 <div class="modal-bg" id="pinModal"><div class="modal" style="max-width:320px">
   <h3>Enter PIN</h3><input id="pinInp" type="password" inputmode="numeric" autocomplete="off">
@@ -130,7 +133,8 @@ table.mon td.act{min-width:220px;white-space:pre-wrap}
   <div class="g2">
     <div style="grid-column:1/-1"><label>Unit description *</label><input id="e_unit" list="dlUnits"></div>
     <div><label>Odometer / HM</label><input id="e_odo" placeholder="km or hrs"></div>
-    <div><label>Destination (BU / site)</label><input id="e_dest" list="dlDest"></div>
+    <div><label>Business unit</label><input id="e_bu" list="dlBU"></div>
+    <div style="grid-column:1/-1"><label>Location</label><input id="e_loc" list="dlLoc"></div>
     <div><label>Date started</label><input id="e_start" type="date"></div>
     <div><label>Date finished</label><input id="e_end" type="date"></div>
     <div style="grid-column:1/-1"><label>Status</label><select id="e_status"></select></div>
@@ -160,7 +164,14 @@ const EDIT_PIN = "EMR6767";
 const STATUSES = [["Ongoing","Ongoing"],["Waiting","Waiting for Parts"],["Done","Done Repair"]];
 const STATUS_LABEL = Object.fromEntries(STATUSES);
 const SECTIONS = ["Overhauling","Underchassis","Auto-Electrical","Machine Shop & Fabrication","Welding","Painting","Aircon","Tireman","Logistics","External Provider"];
-const DEST_DEFAULTS = ["RMC","SCM","BBC","AP","RMP","HR","BME","Feedmix"];
+const BU_DEFAULTS = ["RMC","SCM","BBC","BBB","AP","RMP","HR","GWS","GBS","CPS","BME","PGE","PME","Feedmix"];
+const LOC_DEFAULTS = ["Motorpool"];
+/* older entries had one "Destination" field, e.g. "BBC – Daiichi": split it into business unit + location */
+function bu(j){ if(j.bu!==undefined) return j.bu||""; return splitDest(j.dest).bu; }
+function loc(j){ if(j.loc!==undefined) return j.loc||""; return splitDest(j.dest).loc; }
+function splitDest(d){ d=(d||"").trim(); if(!d) return {bu:"",loc:""};
+  const m=d.split(/\s+[–-]\s+/); if(m.length>1) return {bu:m[0].trim(),loc:m.slice(1).join(" – ").trim()};
+  return BU_DEFAULTS.some(b=>b.toLowerCase()===d.toLowerCase()) ? {bu:d,loc:""} : {bu:"",loc:d}; }
 const SIGN = [["Prepared by","Kristyle Grace Cantuba","Junior Motorpool Supervisor"],["Noted by","Jose Jonel Climaco","EMR Manager"],["Approved by","Engr. Michael Rodulfo","Division Engineer"]];
 
 /* ===== helpers ===== */
@@ -215,12 +226,12 @@ document.addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(c) 
 const readChips=el=>[...el.querySelectorAll(".chip.on")].map(c=>c.dataset.sec);
 
 /* ===== add ===== */
-function resetAdd(){ $("a_unit").value=""; $("a_odo").value=""; $("a_dest").value=""; $("a_act").value=""; $("a_start").value=today(); chips($("a_secs"),[]); }
+function resetAdd(){ $("a_unit").value=""; $("a_odo").value=""; $("a_bu").value=""; $("a_loc").value=""; $("a_act").value=""; $("a_start").value=today(); chips($("a_secs"),[]); }
 $("addBtn").onclick=async()=>{
   if(!unlocked) return;
   const unit=$("a_unit").value.trim(); if(!unit) return toast("Enter the unit description");
   const now=new Date().toISOString();
-  const j={id:uid(),unit,odo:$("a_odo").value.trim(),dest:$("a_dest").value.trim(),start:$("a_start").value||today(),end:"",status:"Ongoing",
+  const j={id:uid(),unit,odo:$("a_odo").value.trim(),bu:$("a_bu").value.trim(),loc:$("a_loc").value.trim(),start:$("a_start").value||today(),end:"",status:"Ongoing",
     sections:readChips($("a_secs")),activity:$("a_act").value.trim(),created:now,updated:now};
   if(await save(j)){ toast("Added "+unit); resetAdd(); $("a_unit").focus(); }
 };
@@ -239,7 +250,7 @@ let editing=null;
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-edit]"); if(!b) return; openEdit(b.dataset.edit); });
 function openEdit(id){
   const j=Store.jobs.find(x=>x.id===id); if(!j) return; editing={...j};
-  $("e_unit").value=j.unit; $("e_odo").value=j.odo||""; $("e_dest").value=j.dest||""; $("e_start").value=j.start||""; $("e_end").value=j.end||"";
+  $("e_unit").value=j.unit; $("e_odo").value=j.odo||""; $("e_bu").value=bu(j); $("e_loc").value=loc(j); $("e_start").value=j.start||""; $("e_end").value=j.end||"";
   $("e_status").innerHTML=STATUSES.map(([k,l])=>`<option value="${k}">${l}</option>`).join(""); $("e_status").value=j.status;
   $("e_act").value=j.activity||""; chips($("e_secs"),j.sections||[]);
   $("editModal").classList.add("show");
@@ -249,7 +260,7 @@ $("e_save").onclick=async()=>{
   const unit=$("e_unit").value.trim(); if(!unit) return toast("Enter the unit description");
   const status=$("e_status").value, end=status==="Done"?($("e_end").value||today()):"";
   if(end && $("e_start").value && end<$("e_start").value) return toast("Date finished is earlier than date started");
-  Object.assign(editing,{unit,odo:$("e_odo").value.trim(),dest:$("e_dest").value.trim(),start:$("e_start").value,end,status,sections:readChips($("e_secs")),activity:$("e_act").value.trim(),updated:new Date().toISOString()});
+  Object.assign(editing,{unit,odo:$("e_odo").value.trim(),bu:$("e_bu").value.trim(),loc:$("e_loc").value.trim(),dest:null,start:$("e_start").value,end,status,sections:readChips($("e_secs")),activity:$("e_act").value.trim(),updated:new Date().toISOString()});
   if(await save(editing)){ $("editModal").classList.remove("show"); toast("Saved"); }
 };
 $("e_del").onclick=async()=>{ if(!confirm(`Delete ${editing.unit}? This cannot be undone.`)) return;
@@ -259,12 +270,13 @@ $("e_del").onclick=async()=>{ if(!confirm(`Delete ${editing.unit}? This cannot b
 let view="open";
 const inView=j=> view==="all" ? true : view==="open" ? j.status!=="Done" : j.status===view;
 function filtered(){
-  const q=$("fSearch").value.toLowerCase().trim(), sec=$("fSec").value, m=$("fMonth").value;
+  const q=$("fSearch").value.toLowerCase().trim(), fb=$("fBU").value, sec=$("fSec").value, m=$("fMonth").value;
   return Store.jobs.filter(j=>{
     if(!inView(j)) return false;
+    if(fb && bu(j)!==fb) return false;
     if(sec && !(j.sections||[]).includes(sec)) return false;
     if(m && !((j.start||"").startsWith(m) || (j.end||"").startsWith(m))) return false;
-    if(q && ![j.unit,j.odo,j.dest,j.activity,(j.sections||[]).join(" ")].join(" ").toLowerCase().includes(q)) return false;
+    if(q && ![j.unit,j.odo,bu(j),loc(j),j.activity,(j.sections||[]).join(" ")].join(" ").toLowerCase().includes(q)) return false;
     return true;
   }).sort((a,b)=>{
     const o={Ongoing:0,Waiting:1,Done:2}; if(o[a.status]!==o[b.status]) return o[a.status]-o[b.status];
@@ -284,12 +296,16 @@ function render(){
   const months=[...new Set(J.flatMap(j=>[(j.start||"").slice(0,7),(j.end||"").slice(0,7)]).filter(Boolean))].sort().reverse();
   const mSel=$("fMonth").value; $("fMonth").innerHTML=`<option value="">All months</option>`+months.map(m=>`<option value="${m}">${new Date(m+"-01T00:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"})}</option>`).join(""); $("fMonth").value=mSel;
   $("dlUnits").innerHTML=[...new Set(J.map(j=>j.unit))].sort().map(u=>`<option value="${esc(u)}">`).join("");
-  $("dlDest").innerHTML=[...new Set([...DEST_DEFAULTS,...J.map(j=>j.dest).filter(Boolean)])].sort().map(u=>`<option value="${esc(u)}">`).join("");
+  const BUs=[...new Set([...BU_DEFAULTS,...J.map(bu).filter(Boolean)])];
+  $("dlBU").innerHTML=BUs.map(u=>`<option value="${esc(u)}">`).join("");
+  $("dlLoc").innerHTML=[...new Set([...LOC_DEFAULTS,...J.map(loc).filter(Boolean)])].sort().map(u=>`<option value="${esc(u)}">`).join("");
+  const usedBU=[...new Set(J.map(bu).filter(Boolean))].sort(), fbSel=$("fBU").value;
+  $("fBU").innerHTML=`<option value="">All business units</option>`+usedBU.map(b=>`<option>${esc(b)}</option>`).join(""); $("fBU").value=fbSel;
   // table
   const rows=filtered();
-  $("tbl").innerHTML = rows.length ? `<table class="mon"><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Destination</th><th>Date started</th><th>Date finished</th><th class="c">Days</th><th>Status</th><th>Section responsible</th><th>Activity</th>${unlocked?"<th></th>":""}</tr>
+  $("tbl").innerHTML = rows.length ? `<table class="mon"><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Business unit</th><th>Location</th><th>Date started</th><th>Date finished</th><th class="c">Days</th><th>Status</th><th>Section responsible</th><th>Activity</th>${unlocked?"<th></th>":""}</tr>
    ${rows.map((j,i)=>{ const d=days(j);
-     return `<tr><td class="muted">${i+1}</td><td class="unit">${esc(j.unit)}</td><td class="nowrap">${esc(j.odo)}</td><td>${esc(j.dest)}</td>
+     return `<tr><td class="muted">${i+1}</td><td class="unit">${esc(j.unit)}</td><td class="nowrap">${esc(j.odo)}</td><td class="nowrap"><b>${esc(bu(j))}</b></td><td>${esc(loc(j))}</td>
      <td class="nowrap">${fmt(j.start)}</td><td class="nowrap">${fmt(j.end)}</td>
      <td class="c"><span class="days${j.status!=="Done"&&d>14?" old":""}">${d===null?"":d}</span></td>
      <td><div class="st">${STATUSES.map(([k,l])=>`<button class="${k}${j.status===k?" on":""}" data-id="${esc(j.id)}" data-s="${k}" ${unlocked?"":"disabled"}>${l}</button>`).join("")}</div></td>
@@ -300,12 +316,12 @@ function render(){
    : `<div class="muted" style="padding:10px">No units in this view.${unlocked&&!J.length?" Add your first unit above.":""}</div>`;
 }
 document.addEventListener("click",e=>{ const c=e.target.closest("[data-view]"); if(!c) return; view=c.dataset.view; render(); });
-["fSearch","fSec","fMonth"].forEach(id=>$(id).addEventListener("input",render));
+["fSearch","fBU","fSec","fMonth"].forEach(id=>$(id).addEventListener("input",render));
 
 /* ===== CSV ===== */
 $("csvBtn").onclick=()=>{
-  const rows=filtered(), h=["Unit description","Odometer / HM","Destination","Date started","Date finished","Days","Status","Section responsible","Activity"];
-  const csv=[h,...rows.map(j=>[j.unit,j.odo,j.dest,j.start,j.end,days(j)??"",STATUS_LABEL[j.status],(j.sections||[]).join("; "),j.activity])]
+  const rows=filtered(), h=["Unit description","Odometer / HM","Business unit","Location","Date started","Date finished","Days","Status","Section responsible","Activity"];
+  const csv=[h,...rows.map(j=>[j.unit,j.odo,bu(j),loc(j),j.start,j.end,days(j)??"",STATUS_LABEL[j.status],(j.sections||[]).join("; "),j.activity])]
     .map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"})); a.download="emr-job-monitoring-"+today()+".csv"; a.click();
 };
@@ -314,7 +330,7 @@ $("csvBtn").onclick=()=>{
 $("printBtn").onclick=()=>{
   const rows=filtered(); const titleView={open:"Open Units (Ongoing & Waiting for Parts)",Ongoing:"Ongoing",Waiting:"Waiting for Parts",Done:"Done Repair",all:"All Entries"}[view];
   const m=$("fMonth").value, sec=$("fSec").value;
-  const sub=[titleView, sec?"Section: "+sec:"", m?new Date(m+"-01T00:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"}):""].filter(Boolean).join(" · ");
+  const fbu=$("fBU").value; const sub=[titleView, fbu?"BU: "+fbu:"", sec?"Section: "+sec:"", m?new Date(m+"-01T00:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"}):""].filter(Boolean).join(" · ");
   const cnt=k=>rows.filter(j=>j.status===k).length;
   const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EMR Job Monitoring - ${today()}</title><style>
 @page{size:A4 landscape;margin:10mm}
@@ -338,8 +354,8 @@ td{border:1px solid #bbb;padding:4px 5px;font-size:9.5pt;vertical-align:top} tr{
 <div class="hd"><div class="lg">BB</div><div><div class="co">BIGBEN GROUP OF COMPANIES</div><div class="dv">PEMR Motorpool Division</div><div class="ad">National Road, Dampol 1st, Pulilan, Bulacan</div></div></div>
 <h2>EMR JOB MONITORING</h2><div class="sub">${esc(sub)} · As of ${fmt(today())}</div>
 <div class="sum">Total: <b>${rows.length}</b> &nbsp;·&nbsp; Ongoing: <b>${cnt("Ongoing")}</b> &nbsp;·&nbsp; Waiting for Parts: <b>${cnt("Waiting")}</b> &nbsp;·&nbsp; Done Repair: <b>${cnt("Done")}</b></div>
-<table><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Destination</th><th>Date started</th><th>Date finished</th><th>Days</th><th>Status</th><th>Section responsible</th><th>Activity</th></tr>
-${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><td class="nw">${esc(j.odo)}</td><td>${esc(j.dest)}</td><td class="nw">${fmt(j.start)}</td><td class="nw">${fmt(j.end)}</td><td class="c">${days(j)??""}</td><td class="nw">${STATUS_LABEL[j.status]}</td><td>${esc((j.sections||[]).join(", "))}</td><td class="a">${esc(j.activity)}</td></tr>`).join("")}
+<table><tr><th>#</th><th>Unit description</th><th>Odometer / HM</th><th>Business unit</th><th>Location</th><th>Date started</th><th>Date finished</th><th>Days</th><th>Status</th><th>Section responsible</th><th>Activity</th></tr>
+${rows.map((j,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(j.unit)}</b></td><td class="nw">${esc(j.odo)}</td><td class="nw">${esc(bu(j))}</td><td>${esc(loc(j))}</td><td class="nw">${fmt(j.start)}</td><td class="nw">${fmt(j.end)}</td><td class="c">${days(j)??""}</td><td class="nw">${STATUS_LABEL[j.status]}</td><td>${esc((j.sections||[]).join(", "))}</td><td class="a">${esc(j.activity)}</td></tr>`).join("")}
 </table>
 <div class="sig">${SIGN.map(s=>`<div>${s[0]}:<div class="ln">${s[1]}</div><div class="tt">${s[2]}</div></div>`).join("")}</div>
 </div>
@@ -372,7 +388,7 @@ $("seedBtn").onclick=async()=>{
   if(!confirm("Load the 16 open units from the Dec 1, 2026 list?")) return;
   $("seedBtn").disabled=true; const now=new Date().toISOString(); let ok=0;
   for(const [unit,dest,start,status,sections,activity] of SEED_DEC1){
-    if(await save({id:uid(),unit,dest,start,end:"",status,sections,activity,seed:"dec1",created:now,updated:now})) ok++; else break;
+    if(await save({id:uid(),unit,...splitDest(dest),start,end:"",status,sections,activity,seed:"dec1",created:now,updated:now})) ok++; else break;
   }
   $("seedBtn").disabled=false; toast(ok+" units loaded"); updateSeedBtn();
 };
